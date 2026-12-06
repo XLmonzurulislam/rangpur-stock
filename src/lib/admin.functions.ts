@@ -6,6 +6,7 @@ import type { InvestmentRow } from "@/lib/admin-report";
 import { groupInvestmentBySector } from "@/lib/admin-report";
 import { calcCloseSettlement } from "@/lib/share-close";
 import { setMongoPassword } from "@/lib/mongo-auth.server";
+import { encryptGmailAppPassword, sendMongoGmailTest, toEmailSettings } from "@/lib/gmail.server";
 import {
   toAnnouncement,
   toFundRequest,
@@ -60,6 +61,7 @@ export const getMongoAdminData = createServerFn({ method: "GET" })
         fundRequests: fundRequests.map(toFundRequest),
         transactions: transactions.map(toTransaction),
         settings: toSettings(settings),
+        emailSettings: toEmailSettings(settings),
         announcements: announcements.map(toAnnouncement),
       };
     });
@@ -254,6 +256,52 @@ export const adminSaveMongoSettings = createServerFn({ method: "POST" })
       );
       return { ok: true };
     });
+  });
+
+export const adminSaveMongoEmailSettings = createServerFn({ method: "POST" })
+  .middleware([requireMongoAuth])
+  .inputValidator(
+    z.object({
+      gmailAddress: z.string().trim().toLowerCase().email().max(200),
+      senderName: z.string().trim().min(1).max(100),
+      appPassword: z.string().max(200),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    assertAdmin(context.mongoUser.isAdmin);
+    const appPassword = data.appPassword.replace(/\s/g, "");
+    // The key stays on the server; only the encrypted password is stored.
+    const encrypted = appPassword
+      ? await encryptGmailAppPassword(appPassword, process.env["EMAIL_SETTINGS_ENCRYPTION_KEY"] ?? "")
+      : "";
+    return withMongoDb(context.mongoUri, context.mongoDatabaseName, async (db) => {
+      if (!encrypted) {
+        const current = await db.collection("settings").findOne({ id: 1 });
+        if (!toEmailSettings(current).has_app_password) throw new Error("Enter the Gmail app password");
+      }
+      await db.collection("settings").updateOne(
+        { id: 1 },
+        {
+          $set: {
+            gmail_address: data.gmailAddress,
+            email_sender_name: data.senderName,
+            email_updated_at: new Date(),
+            ...(encrypted ? { gmail_app_password_encrypted: encrypted } : {}),
+          },
+          $setOnInsert: { id: 1 },
+        },
+        { upsert: true },
+      );
+      return { ok: true };
+    });
+  });
+
+export const adminTestMongoEmailSettings = createServerFn({ method: "POST" })
+  .middleware([requireMongoAuth])
+  .handler(async ({ context }) => {
+    assertAdmin(context.mongoUser.isAdmin);
+    await sendMongoGmailTest(context.mongoUri, context.mongoDatabaseName);
+    return { ok: true };
   });
 
 export const getMongoAdminReport = createServerFn({ method: "GET" })

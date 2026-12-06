@@ -67,7 +67,7 @@ async function getGmailCredentials(uri: string, databaseName: string): Promise<G
     return {
       address,
       appPassword,
-      senderName: typeof settings["email_sender_name"] === "string" && settings["email_sender_name"].trim()
+      senderName: typeof settings?.["email_sender_name"] === "string" && settings["email_sender_name"].trim()
         ? settings["email_sender_name"].trim()
         : "Rangpur Stock",
     };
