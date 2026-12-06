@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Briefcase, LogOut, ShieldCheck, TrendingUp, UserCheck } from "lucide-react";
+import { BarChart3, Briefcase, LogOut, Newspaper, ShieldCheck, TrendingUp, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthSession } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ export function AppShell({ children, marketOpen = true }: AppShellProps) {
     { to: "/" as const, label: "Market", icon: BarChart3 },
     { to: "/trade" as const, label: "Trade", icon: TrendingUp },
     { to: "/portfolio" as const, label: "Portfolio", icon: Briefcase },
+    { to: "/news" as const, label: "News", icon: Newspaper },
     ...(isAdmin ? [{ to: "/admin" as const, label: "Admin", icon: ShieldCheck }] : []),
   ];
 
@@ -33,7 +34,7 @@ export function AppShell({ children, marketOpen = true }: AppShellProps) {
               )}
             />
             <span className="font-medium">
-              DSE Trading Floor: {marketOpen ? "Open" : "Closed"}
+              Rangpur Stock Market: {marketOpen ? "Open" : "Closed"}
             </span>
           </div>
           <span className="num opacity-80">rangpurstock.com · BDT (৳)</span>
@@ -96,6 +97,18 @@ export function AppShell({ children, marketOpen = true }: AppShellProps) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+
+      <footer className="border-t bg-card">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Rangpur Stock · All amounts in BDT (৳)</p>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link to="/" className="hover:text-foreground">Market</Link>
+            <Link to="/news" className="hover:text-foreground">News</Link>
+            <Link to="/help" className="hover:text-foreground">How it works</Link>
+            {!user && <Link to="/auth" className="hover:text-foreground">Open an account</Link>}
+          </nav>
+        </div>
+      </footer>
 
       <nav
         aria-label="Mobile navigation"

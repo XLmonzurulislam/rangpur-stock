@@ -34,3 +34,8 @@
 - [ ] Require new accounts to verify a single-use email link before signing in; preserve existing accounts.
 - [ ] Add resend and verification screens, then test the rules, build and browser flow.
 - [ ] Real Gmail delivery remains to be checked after the owner enters a Gmail address and app password.
+
+## Completing the site
+- [x] Top bar reads "Rangpur Stock Market: Open/Closed" (owner chose this wording).
+- [x] Market board shows top gainers, top losers and most traded shares.
+- [x] News page with all announcements, How it works page, and a footer linking to them.

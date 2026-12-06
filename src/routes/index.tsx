@@ -1,31 +1,26 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, Megaphone, Search, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { getPublicMarketData } from "@/lib/market.functions";
+import { publicMarketQueryOptions } from "@/lib/market-queries";
+import { calcMarketMovers, type Mover } from "@/lib/market-movers";
 import { calcPriceChange, formatBDT } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const publicMarketQueryOptions = queryOptions({
-  queryKey: ["public-market"],
-  queryFn: () => getPublicMarketData(),
-  staleTime: 15_000,
-});
-
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(publicMarketQueryOptions),
   head: () => ({
     meta: [
-      { title: "Rangpur Stock — DSE Market Board & Live Trading" },
+      { title: "Rangpur Stock — Market Board & Live Trading" },
       {
         name: "description",
         content: "Monitor Dhaka Stock Exchange style share prices, sectors, gainers, and trade equities on Rangpur Stock.",
       },
-      { property: "og:title", content: "Rangpur Stock — DSE Market Board & Live Trading" },
+      { property: "og:title", content: "Rangpur Stock — Market Board & Live Trading" },
       {
         property: "og:description",
         content: "Monitor Dhaka Stock Exchange style share prices, sectors, gainers, and trade equities on Rangpur Stock.",
@@ -63,6 +58,8 @@ function MarketHomePage() {
     }
     return { gainers, losers, unchanged, totalVol };
   }, [data.stocks]);
+
+  const movers = useMemo(() => calcMarketMovers(data.stocks), [data.stocks]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -116,6 +113,9 @@ function MarketHomePage() {
               {data.announcements[0]?.body && (
                 <p className="text-muted-foreground">{data.announcements[0].body}</p>
               )}
+              <Link to="/news" className="inline-block pt-1 text-xs font-medium text-primary hover:underline">
+                All news &amp; announcements
+              </Link>
             </div>
           </div>
         </section>
@@ -144,6 +144,12 @@ function MarketHomePage() {
             {(Number(data.settings.commission_rate) * 100).toFixed(2)}%
           </p>
         </div>
+      </section>
+
+      <section className="mt-5 grid gap-3 lg:grid-cols-3">
+        <MoversCard title="Top gainers" rows={movers.gainers} empty="No share is up today." />
+        <MoversCard title="Top losers" rows={movers.losers} empty="No share is down today." />
+        <MoversCard title="Most traded" rows={movers.mostTraded} empty="No trades yet today." showVolume />
       </section>
 
       <section className="mt-6 space-y-4">
@@ -272,5 +278,55 @@ function MarketHomePage() {
         </div>
       </section>
     </AppShell>
+  );
+}
+
+function MoversCard({
+  title,
+  rows,
+  empty,
+  showVolume = false,
+}: {
+  title: string;
+  rows: Mover[];
+  empty: string;
+  showVolume?: boolean;
+}) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="mt-2 divide-y">
+          {rows.map(({ stock, pct }) => (
+            <li key={stock.id}>
+              <Link
+                to="/trade"
+                search={{ symbol: stock.symbol }}
+                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2 text-sm hover:text-primary"
+              >
+                <span className="truncate font-medium">{stock.symbol}</span>
+                <span className="num text-muted-foreground">{formatBDT(stock.price)}</span>
+                {showVolume ? (
+                  <span className="num w-20 text-right text-xs text-muted-foreground">
+                    {Number(stock.volume).toLocaleString("en-IN")}
+                  </span>
+                ) : (
+                  <span
+                    className={cn(
+                      "num w-20 text-right text-xs font-medium",
+                      pct > 0 ? "text-gain" : "text-loss",
+                    )}
+                  >
+                    {pct > 0 ? `+${pct}%` : `${pct}%`}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

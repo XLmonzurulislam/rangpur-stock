@@ -13,6 +13,29 @@ function toIsoDate(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : value;
 }
 
+function toPublicAnnouncement({ _id, ...announcement }: MongoAnnouncement) {
+  return {
+    id: String(_id),
+    title: String(announcement.title ?? ""),
+    body: announcement.body ?? "",
+    created_at: toIsoDate(announcement.created_at),
+  };
+}
+
+export const getPublicAnnouncements = createServerFn({ method: "GET" }).handler(async () => {
+  const mongoUri = process.env["MONGODB_URI"];
+  if (!mongoUri) throw new Error("MongoDB is not configured");
+  return withMongoDb(mongoUri, process.env["MONGODB_DB_NAME"] ?? "bazar_share", async (db) => {
+    const rows = await db
+      .collection<MongoAnnouncement>("announcements")
+      .find({})
+      .sort({ created_at: -1 })
+      .limit(50)
+      .toArray();
+    return rows.map(toPublicAnnouncement);
+  });
+});
+
 export const getPublicMarketData = createServerFn({ method: "GET" }).handler(async () => {
   const mongoUri = process.env["MONGODB_URI"];
   if (!mongoUri) throw new Error("MongoDB is not configured");
@@ -46,11 +69,7 @@ export const getPublicMarketData = createServerFn({ method: "GET" }).handler(asy
         min_deposit: Number(settings?.["min_deposit"] ?? 500),
         deposit_instructions: String(settings?.["deposit_instructions"] ?? ""),
       },
-      announcements: announcements.map(({ _id, ...announcement }) => ({
-        ...announcement,
-        id: String(_id),
-        created_at: toIsoDate(announcement.created_at),
-      })),
+      announcements: announcements.map(toPublicAnnouncement),
     };
   });
 });
