@@ -10,15 +10,13 @@ import {
   LogOut,
   ArrowUpRight,
 } from "lucide-react";
-import { getCurrentMongoUser } from "@/lib/auth.functions";
 import { useAuthSession } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/admin")({
-  beforeLoad: async () => {
-    const user = await getCurrentMongoUser();
-    if (!user) throw redirect({ to: "/auth" });
-    if (!user.isAdmin) throw redirect({ to: "/" });
+  beforeLoad: ({ context }) => {
+    // The parent guard already loaded the signed-in user.
+    if (!context.user.isAdmin) throw redirect({ to: "/" });
   },
   component: AdminLayout,
 });

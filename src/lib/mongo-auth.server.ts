@@ -89,14 +89,32 @@ export async function getMongoAuthUser(uri: string, databaseName: string): Promi
   const tokenHash = await sha256(token);
 
   return withMongoDb(uri, databaseName, async (db) => {
-    const session = await db.collection("sessions").findOne({ token_hash: tokenHash, expires_at: { $gt: new Date() } });
+    // One round trip: every extra query costs a full network hop to the database.
+    const [session] = await db
+      .collection("sessions")
+      .aggregate([
+        { $match: { token_hash: tokenHash, expires_at: { $gt: new Date() } } },
+        { $limit: 1 },
+        { $lookup: { from: "users", localField: "user_id", foreignField: "id", as: "users" } },
+        { $lookup: { from: "profiles", localField: "user_id", foreignField: "id", as: "profiles" } },
+        {
+          $lookup: {
+            from: "user_roles",
+            let: { userId: "$user_id" },
+            pipeline: [
+              { $match: { $expr: { $eq: ["$user_id", "$$userId"] }, role: "admin" } },
+              { $limit: 1 },
+            ],
+            as: "admin_roles",
+          },
+        },
+      ])
+      .toArray();
     if (!session) return null;
     const userId = String(session["user_id"]);
-    const [user, profile, adminRole] = await Promise.all([
-      db.collection("users").findOne({ id: userId }),
-      db.collection("profiles").findOne({ id: userId }),
-      db.collection("user_roles").findOne({ user_id: userId, role: "admin" }),
-    ]);
+    const user = (session["users"] as Record<string, unknown>[])[0];
+    const profile = (session["profiles"] as Record<string, unknown>[])[0];
+    const adminRole = (session["admin_roles"] as unknown[])[0];
     if (!user || !profile || profile["status"] !== "active" || !isMongoEmailVerified(user["email_verified_at"])) return null;
     return {
       id: userId,

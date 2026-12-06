@@ -17,6 +17,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/trade")({
   validateSearch: (search: Record<string, unknown>): { symbol?: string } =>
     typeof search["symbol"] === "string" ? { symbol: search["symbol"] } : {},
+  // Warm the data while the page is opening (and on link hover); the page never waits on it.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery({
+      queryKey: ["trade-data"],
+      queryFn: () => getMongoTradeData(),
+    });
+  },
   head: () => ({
     meta: [
       { title: "Trade — Rangpur Stock" },

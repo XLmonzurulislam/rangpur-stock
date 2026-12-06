@@ -26,6 +26,13 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/portfolio")({
+  // Warm the data while the page is opening (and on link hover); the page never waits on it.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery({
+      queryKey: ["portfolio-data"],
+      queryFn: () => getMongoPortfolioData(),
+    });
+  },
   head: () => ({
     meta: [
       { title: "Portfolio — Rangpur Stock" },
