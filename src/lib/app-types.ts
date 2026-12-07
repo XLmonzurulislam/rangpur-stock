@@ -12,6 +12,12 @@ export type Stock = {
   volume: number;
   is_active: boolean;
   is_closed?: boolean;
+  /** Investor who listed this share; empty for shares the admin listed. */
+  owner_id?: string | null;
+  /** 0 means no limit on how many shares investors can hold. */
+  total_shares?: number;
+  face_value?: number;
+  description?: string;
   created_at: string;
   updated_at: string;
 };
@@ -31,7 +37,22 @@ export type Settings = {
 };
 
 export type Announcement = { id: string; title: string; body: string; created_at: string };
-export type Wallet = { user_id: string; balance: number; updated_at: string };
+export type Wallet = {
+  user_id: string;
+  balance: number;
+  /** Money an owner received from investors buying their shares, not yet paid out. */
+  sell_balance?: number;
+  sell_earned?: number;
+  updated_at: string;
+};
+export type PayoutSetup = {
+  method: string;
+  account_number: string;
+  account_name: string;
+  bank_name: string;
+  branch: string;
+  routing: string;
+};
 export type Holding = {
   id: string;
   user_id: string;
@@ -51,6 +72,10 @@ export type Profile = {
   avatar_url: string | null;
   status: string;
   created_at: string;
+  stock_create_credits?: number;
+  stock_edit_credits?: number;
+  nid_verified?: boolean;
+  payout?: PayoutSetup | null;
 };
 export type UserRole = { id: string; user_id: string; role: "admin" | "moderator" | "user" };
 export type Order = {
@@ -91,3 +116,38 @@ export type HoldingWithStock = Holding & {
   stocks: Pick<Stock, "symbol" | "name" | "price" | "category" | "is_active"> | null;
 };
 export type OrderWithStock = Order & { stocks: Pick<Stock, "symbol"> | null };
+export type StockRequest = {
+  id: string;
+  user_id: string;
+  type: "create" | "edit";
+  stock_id: string | null;
+  symbol: string;
+  name: string;
+  sector: string;
+  price: number;
+  total_shares: number;
+  face_value: number;
+  description: string;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string;
+  created_at: string;
+  reviewed_at: string | null;
+};
+export type OwnerTransaction = {
+  id: string;
+  user_id: string;
+  stock_id: string | null;
+  type: string;
+  amount: number;
+  balance_after: number;
+  note: string;
+  created_at: string;
+};
+export type AppNotification = {
+  id: string;
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  created_at: string;
+};

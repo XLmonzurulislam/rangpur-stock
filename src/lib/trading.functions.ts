@@ -5,6 +5,8 @@ import { withMongoDb, withMongoTransaction } from "@/lib/mongodb.server";
 import { calcOrderTotals } from "@/lib/format";
 import { validateTradingControl } from "@/lib/platform-settings";
 import { toHolding, toOrder, toSettings, toStock, toWallet } from "@/lib/mongo-dto.server";
+import { addNotification } from "@/lib/notifications.server";
+import { assertSharesLeft, calcOwnerBalanceChange } from "@/lib/owner-rules";
 
 function roundMoney(value: number): number {
   return Number(value.toFixed(2));
@@ -109,6 +111,19 @@ export const placeMongoOrder = createServerFn({ method: "POST" })
 
         if (data.side === "buy") {
           if (oldBalance < totals.net) throw new Error("Insufficient balance");
+          if ((stock.total_shares ?? 0) > 0) {
+            const [heldRow] = await db
+              .collection("holdings")
+              .aggregate(
+                [
+                  { $match: { stock_id: data.stockId, quantity: { $gt: 0 } } },
+                  { $group: { _id: null, quantity: { $sum: "$quantity" } } },
+                ],
+                { session },
+              )
+              .toArray();
+            assertSharesLeft(stock.total_shares, Number(heldRow?.["quantity"] ?? 0), data.quantity);
+          }
           balance = roundMoney(oldBalance - totals.net);
           const oldQuantity = Number(holdingDoc?.["quantity"] ?? 0);
           const oldAverage = Number(holdingDoc?.["avg_price"] ?? 0);
@@ -178,6 +193,45 @@ export const placeMongoOrder = createServerFn({ method: "POST" })
         await db
           .collection("stocks")
           .updateOne({ id: data.stockId }, { $inc: { volume: data.quantity } }, { session });
+
+        // Shares listed by an investor: the share price goes to that owner's Sell Balance.
+        const ownerChange = calcOwnerBalanceChange(data.side, totals.gross);
+        if (stock.owner_id && ownerChange !== 0) {
+          const ownerWallet = await db
+            .collection("wallets")
+            .findOne({ user_id: stock.owner_id }, { session });
+          const sellBalance = roundMoney(Number(ownerWallet?.["sell_balance"] ?? 0) + ownerChange);
+          const sellEarned = roundMoney(Number(ownerWallet?.["sell_earned"] ?? 0) + ownerChange);
+          await db.collection("wallets").updateOne(
+            { user_id: stock.owner_id },
+            {
+              $set: { sell_balance: sellBalance, sell_earned: sellEarned, updated_at: now },
+              $setOnInsert: { balance: 0 },
+            },
+            { upsert: true, session },
+          );
+          await db.collection("owner_transactions").insertOne(
+            {
+              id: crypto.randomUUID(),
+              user_id: stock.owner_id,
+              stock_id: data.stockId,
+              order_id: orderId,
+              type: "sale",
+              quantity: data.quantity,
+              amount: ownerChange,
+              balance_after: sellBalance,
+              note: `Received ${ownerChange.toFixed(2)} BDT from ${data.quantity} shares sold of ${stock.symbol} @ ${stock.price}`,
+              created_at: now,
+            },
+            { session },
+          );
+        }
+        await addNotification(db, session, {
+          userId,
+          title: `${data.side === "buy" ? "Bought" : "Sold"} ${data.quantity} ${stock.symbol}`,
+          body: `${data.side === "buy" ? "Paid" : "Received"} ${totals.net.toFixed(2)} BDT at ${stock.price} per share (fee ${totals.commission.toFixed(2)} BDT).`,
+          link: "/portfolio",
+        });
         return { id: orderId };
       },
     );

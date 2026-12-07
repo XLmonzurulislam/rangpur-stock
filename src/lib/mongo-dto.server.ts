@@ -1,12 +1,16 @@
 import type { Document } from "mongodb";
 import type {
   Announcement,
+  AppNotification,
   FundRequest,
   Holding,
   Order,
+  OwnerTransaction,
+  PayoutSetup,
   Profile,
   Settings,
   Stock,
+  StockRequest,
   Transaction,
   UserRole,
   Wallet,
@@ -41,6 +45,10 @@ export function toStock(doc: Document): Stock {
     volume: money(doc["volume"]),
     is_active: Boolean(doc["is_active"]),
     is_closed: Boolean(doc["closed_at"]),
+    owner_id: doc["owner_id"] == null ? null : text(doc["owner_id"]),
+    total_shares: money(doc["total_shares"]),
+    face_value: money(doc["face_value"]),
+    description: text(doc["description"]),
     created_at: isoDate(doc["created_at"]),
     updated_at: isoDate(doc["updated_at"]),
   };
@@ -75,6 +83,8 @@ export function toWallet(doc: Document | null, userId: string): Wallet {
   return {
     user_id: userId,
     balance: money(doc?.["balance"]),
+    sell_balance: money(doc?.["sell_balance"]),
+    sell_earned: money(doc?.["sell_earned"]),
     updated_at: isoDate(doc?.["updated_at"]),
   };
 }
@@ -101,6 +111,69 @@ export function toProfile(doc: Document): Profile {
     address: text(doc["address"]),
     avatar_url: doc["avatar_url"] == null ? null : text(doc["avatar_url"]),
     status: text(doc["status"]),
+    created_at: isoDate(doc["created_at"]),
+    stock_create_credits: money(doc["stock_create_credits"]),
+    stock_edit_credits: money(doc["stock_edit_credits"]),
+    nid_verified: Boolean(doc["nid_verified"]),
+    payout: toPayoutSetup(doc["payout"]),
+  };
+}
+
+export function toPayoutSetup(value: unknown): PayoutSetup | null {
+  if (!value || typeof value !== "object") return null;
+  const doc = value as Document;
+  if (!text(doc["method"]) || !text(doc["account_number"])) return null;
+  return {
+    method: text(doc["method"]),
+    account_number: text(doc["account_number"]),
+    account_name: text(doc["account_name"]),
+    bank_name: text(doc["bank_name"]),
+    branch: text(doc["branch"]),
+    routing: text(doc["routing"]),
+  };
+}
+
+export function toStockRequest(doc: Document): StockRequest {
+  const status = text(doc["status"]);
+  return {
+    id: text(doc["id"]),
+    user_id: text(doc["user_id"]),
+    type: doc["type"] === "edit" ? "edit" : "create",
+    stock_id: doc["stock_id"] == null ? null : text(doc["stock_id"]),
+    symbol: text(doc["symbol"]),
+    name: text(doc["name"]),
+    sector: text(doc["sector"]),
+    price: money(doc["price"]),
+    total_shares: money(doc["total_shares"]),
+    face_value: money(doc["face_value"]),
+    description: text(doc["description"]),
+    status: status === "approved" || status === "rejected" ? status : "pending",
+    admin_note: text(doc["admin_note"]),
+    created_at: isoDate(doc["created_at"]),
+    reviewed_at: doc["reviewed_at"] ? isoDate(doc["reviewed_at"]) : null,
+  };
+}
+
+export function toOwnerTransaction(doc: Document): OwnerTransaction {
+  return {
+    id: text(doc["id"]),
+    user_id: text(doc["user_id"]),
+    stock_id: doc["stock_id"] == null ? null : text(doc["stock_id"]),
+    type: text(doc["type"]),
+    amount: money(doc["amount"]),
+    balance_after: money(doc["balance_after"]),
+    note: text(doc["note"]),
+    created_at: isoDate(doc["created_at"]),
+  };
+}
+
+export function toNotification(doc: Document): AppNotification {
+  return {
+    id: text(doc["id"]),
+    title: text(doc["title"]),
+    body: text(doc["body"]),
+    link: text(doc["link"]),
+    read: Boolean(doc["read"]),
     created_at: isoDate(doc["created_at"]),
   };
 }
