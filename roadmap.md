@@ -39,3 +39,10 @@
 - [x] Top bar reads "Rangpur Stock Market: Open/Closed" (owner chose this wording).
 - [x] Market board shows top gainers, top losers and most traded shares.
 - [x] News page with all announcements, How it works page, and a footer linking to them.
+
+## Owner stocks, payouts and investor tools (owner approved the master plan)
+- [x] Rules and server logic: one-time create/edit permission requests, owner Sell Balance credited on each purchase (fee charged to both investor and owner), supply limit, owner payout request, notifications, watchlist, payout setup, statement data.
+- [ ] Admin server actions: grant permissions, approve/reject stock requests, pay/reject payouts, NID verified, market details data.
+- [ ] Screens: My Company page, admin market details page, admin permission and request controls, payout rows in admin funds.
+- [ ] Bell notifications, watchlist star and sorting on the market board, PDF statements, payout setup and avatar in profile, light/dark and Bangla/English switch.
+- [ ] Browser check of all of the above. Paused: workspace credits ran out.

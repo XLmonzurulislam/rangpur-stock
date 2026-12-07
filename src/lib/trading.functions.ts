@@ -194,8 +194,8 @@ export const placeMongoOrder = createServerFn({ method: "POST" })
           .collection("stocks")
           .updateOne({ id: data.stockId }, { $inc: { volume: data.quantity } }, { session });
 
-        // Shares listed by an investor: the share price goes to that owner's Sell Balance.
-        const ownerChange = calcOwnerBalanceChange(data.side, totals.gross);
+        // Shares listed by an investor: the share price less the platform fee goes to that owner's Sell Balance.
+        const ownerChange = calcOwnerBalanceChange(data.side, totals.gross, totals.commission);
         if (stock.owner_id && ownerChange !== 0) {
           const ownerWallet = await db
             .collection("wallets")
@@ -220,7 +220,7 @@ export const placeMongoOrder = createServerFn({ method: "POST" })
               quantity: data.quantity,
               amount: ownerChange,
               balance_after: sellBalance,
-              note: `Received ${ownerChange.toFixed(2)} BDT from ${data.quantity} shares sold of ${stock.symbol} @ ${stock.price}`,
+              note: `Received ${ownerChange.toFixed(2)} BDT from ${data.quantity} shares sold of ${stock.symbol} @ ${stock.price} · Platform fee ${totals.commission.toFixed(2)} BDT`,
               created_at: now,
             },
             { session },

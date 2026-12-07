@@ -58,13 +58,16 @@ export const toggleWatchlist = createServerFn({ method: "POST" })
   .inputValidator(z.object({ stockId: z.string().min(1).max(100), watch: z.boolean() }))
   .handler(async ({ data, context }) => {
     return withMongoDb(context.mongoUri, context.mongoDatabaseName, async (db) => {
-      await db
-        .collection("profiles")
-        .updateOne(
+      const profiles = db.collection<{ id: string; watchlist?: string[] }>("profiles");
+      if (data.watch)
+        await profiles.updateOne(
           { id: context.mongoUser.id },
-          data.watch
-            ? { $addToSet: { watchlist: data.stockId } }
-            : { $pull: { watchlist: data.stockId } },
+          { $addToSet: { watchlist: data.stockId } },
+        );
+      else
+        await profiles.updateOne(
+          { id: context.mongoUser.id },
+          { $pull: { watchlist: data.stockId } },
         );
       return { ok: true };
     });

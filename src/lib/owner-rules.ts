@@ -7,10 +7,15 @@ export function hasStockPermission(credits: number | null | undefined): boolean 
 
 /**
  * Change to the stock owner's Sell Balance when an investor trades the owner's share.
- * A purchase pays the owner the full share price; the platform fee stays with the site.
+ * The platform fee is charged to both sides: the buyer pays the share price plus the fee,
+ * and the owner receives the share price minus the same fee.
  */
-export function calcOwnerBalanceChange(side: "buy" | "sell", gross: number): number {
-  return side === "buy" ? Number(gross.toFixed(2)) : 0;
+export function calcOwnerBalanceChange(
+  side: "buy" | "sell",
+  gross: number,
+  commission: number,
+): number {
+  return side === "buy" ? Number((gross - commission).toFixed(2)) : 0;
 }
 
 /** Shares still open to buyers; null when the share has no limit. */

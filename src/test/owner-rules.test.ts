@@ -18,15 +18,14 @@ describe("stock owner rules", () => {
     expect(hasStockPermission(undefined)).toBe(false);
   });
 
-  it("pays the owner the full share price and keeps the fee with the site", () => {
+  it("charges the platform fee to both the investor and the owner", () => {
     const totals = calcOrderTotals(100, 50, 0.02, "buy");
     expect(totals.net).toBe(5100);
-    expect(calcOwnerBalanceChange("buy", totals.gross)).toBe(5000);
-    expect(totals.net - calcOwnerBalanceChange("buy", totals.gross)).toBe(totals.commission);
+    expect(calcOwnerBalanceChange("buy", totals.gross, totals.commission)).toBe(4900);
   });
 
   it("leaves the owner's balance unchanged when an investor sells", () => {
-    expect(calcOwnerBalanceChange("sell", 5000)).toBe(0);
+    expect(calcOwnerBalanceChange("sell", 5000, 100)).toBe(0);
   });
 
   it("stops buyers at the number of shares the owner listed", () => {
