@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Pencil, Trash2, Calculator } from "lucide-react";
+import { AdminStockEditor } from "@/components/admin/AdminStockEditor";
+import { AdminMarketAdjustment } from "@/components/admin/AdminMarketAdjustment";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Announcement, Settings, Stock } from "@/lib/app-types";
@@ -8,6 +12,7 @@ import {
   adminAddMongoStock,
   adminCloseMongoStock,
   adminDeleteMongoAnnouncement,
+  adminDeleteMongoStock,
   adminNewMongoTradingDay,
   adminToggleMongoStock,
   adminUpdateMongoPrice,
@@ -33,6 +38,9 @@ interface AdminMarketTabProps {
 export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
   const queryClient = useQueryClient();
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [editingStock, setEditingStock] = useState<Stock | null>(null);
+  const [adjustingStock, setAdjustingStock] = useState<Stock | null>(null);
+  const deleteStockFn = useServerFn(adminDeleteMongoStock);
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
   const [sector, setSector] = useState("Bank");
@@ -135,6 +143,15 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const deleteStock = useMutation({
+    mutationFn: (stock: Stock) => deleteStockFn({ data: { stockId: stock.id } }),
+    onSuccess: () => {
+      toast.success("Market deleted");
+      invalidateAll();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const deleteAnnouncement = useMutation({
     mutationFn: async (id: string) => {
       await adminDeleteMongoAnnouncement({ data: { id } });
@@ -148,6 +165,22 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
 
   return (
     <div className="space-y-6">
+      {editingStock && (
+        <AdminStockEditor
+          key={editingStock.id}
+          stock={editingStock}
+          onClose={() => setEditingStock(null)}
+          onSaved={invalidateAll}
+        />
+      )}
+      {adjustingStock && (
+        <AdminMarketAdjustment
+          key={adjustingStock.id}
+          stock={adjustingStock}
+          onClose={() => setAdjustingStock(null)}
+          onSaved={invalidateAll}
+        />
+      )}
       <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader className="pb-3">
@@ -240,6 +273,7 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
                 <th className="px-4 py-2.5 text-right">Current LTP</th>
                 <th className="px-4 py-2.5">New Price (BDT)</th>
                 <th className="px-4 py-2.5 text-right">Status</th>
+                <th className="px-4 py-2.5 text-right">Manage</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -302,6 +336,47 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
                         </Button>
                       </div>
                     )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex justify-end gap-1.5">
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        aria-label={`Capital and profit/loss for ${s.symbol}`}
+                        title="Capital & profit/loss"
+                        disabled={s.is_closed}
+                        onClick={() => setAdjustingStock(s)}
+                      >
+                        <Calculator className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        aria-label={`Edit ${s.symbol}`}
+                        title={`Edit ${s.symbol}`}
+                        disabled={s.is_closed}
+                        onClick={() => setEditingStock(s)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="destructive"
+                        aria-label={`Delete ${s.symbol}`}
+                        title={`Delete ${s.symbol}`}
+                        disabled={deleteStock.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Delete ${s.symbol} permanently? Markets with investor or payment records cannot be deleted; use Close instead.`,
+                            )
+                          )
+                            deleteStock.mutate(s);
+                        }}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

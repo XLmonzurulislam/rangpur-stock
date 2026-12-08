@@ -5,6 +5,7 @@ import { withMongoDb, withMongoTransaction } from "@/lib/mongodb.server";
 import type { InvestmentRow } from "@/lib/admin-report";
 import { groupInvestmentBySector } from "@/lib/admin-report";
 import { calcCloseSettlement } from "@/lib/share-close";
+import { assertStockDeletable, validateStockSupply } from "@/lib/stock-admin-rules";
 import { setMongoPassword } from "@/lib/mongo-auth.server";
 import { encryptGmailAppPassword, sendMongoGmailTest, toEmailSettings } from "@/lib/gmail.server";
 import {
@@ -272,12 +273,16 @@ export const adminSaveMongoEmailSettings = createServerFn({ method: "POST" })
     const appPassword = data.appPassword.replace(/\s/g, "");
     // The key stays on the server; only the encrypted password is stored.
     const encrypted = appPassword
-      ? await encryptGmailAppPassword(appPassword, process.env["EMAIL_SETTINGS_ENCRYPTION_KEY"] ?? "")
+      ? await encryptGmailAppPassword(
+          appPassword,
+          process.env["EMAIL_SETTINGS_ENCRYPTION_KEY"] ?? "",
+        )
       : "";
     return withMongoDb(context.mongoUri, context.mongoDatabaseName, async (db) => {
       if (!encrypted) {
         const current = await db.collection("settings").findOne({ id: 1 });
-        if (!toEmailSettings(current).has_app_password) throw new Error("Enter the Gmail app password");
+        if (!toEmailSettings(current).has_app_password)
+          throw new Error("Enter the Gmail app password");
       }
       await db.collection("settings").updateOne(
         { id: 1 },
@@ -500,6 +505,114 @@ export const adminAddMongoStock = createServerFn({ method: "POST" })
         .insertOne({ stock_id: id, price: data.price, created_at: now });
       return { id };
     });
+  });
+
+export const adminEditMongoStock = createServerFn({ method: "POST" })
+  .middleware([requireMongoAuth])
+  .inputValidator(
+    z.object({
+      stockId: z.string().min(1),
+      symbol: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z0-9.-]{1,20}$/),
+      name: z.string().trim().min(1).max(200),
+      sector: z.string().trim().min(1).max(100),
+      category: z.enum(["A", "B", "N", "Z"]),
+      description: z.string().trim().max(5000),
+      totalShares: z.number().int().nonnegative().max(1_000_000_000),
+      faceValue: z.number().nonnegative().max(10_000_000),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    assertAdmin(context.mongoUser.isAdmin);
+    return withMongoTransaction(
+      context.mongoUri,
+      context.mongoDatabaseName,
+      async (db, session) => {
+        const stock = await db.collection("stocks").findOne({ id: data.stockId }, { session });
+        if (!stock) throw new Error("Stock not found");
+        if (stock["closed_at"]) throw new Error("Closed markets cannot be edited");
+        const duplicate = await db
+          .collection("stocks")
+          .findOne({ symbol: data.symbol, id: { $ne: data.stockId } }, { session });
+        if (duplicate) throw new Error("Stock symbol already exists");
+        const [held] = await db
+          .collection("holdings")
+          .aggregate(
+            [
+              { $match: { stock_id: data.stockId, quantity: { $gt: 0 } } },
+              { $group: { _id: null, quantity: { $sum: "$quantity" } } },
+            ],
+            { session },
+          )
+          .toArray();
+        validateStockSupply(data.totalShares, Number(held?.["quantity"] ?? 0));
+        const now = new Date();
+        const changes = {
+          symbol: data.symbol,
+          name: data.name,
+          sector: data.sector,
+          category: data.category,
+          description: data.description,
+          total_shares: data.totalShares,
+          face_value: data.faceValue,
+        };
+        await db
+          .collection("stocks")
+          .updateOne({ id: data.stockId }, { $set: { ...changes, updated_at: now } }, { session });
+        await db.collection("stock_admin_history").insertOne(
+          {
+            id: crypto.randomUUID(),
+            stock_id: data.stockId,
+            admin_id: context.mongoUser.id,
+            action: "edit",
+            before: stock,
+            after: changes,
+            created_at: now,
+          },
+          { session },
+        );
+        return { ok: true };
+      },
+    );
+  });
+
+export const adminDeleteMongoStock = createServerFn({ method: "POST" })
+  .middleware([requireMongoAuth])
+  .inputValidator(z.object({ stockId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context.mongoUser.isAdmin);
+    return withMongoTransaction(
+      context.mongoUri,
+      context.mongoDatabaseName,
+      async (db, session) => {
+        const stock = await db.collection("stocks").findOne({ id: data.stockId }, { session });
+        if (!stock) throw new Error("Stock not found");
+        // Keep all investor and owner history, including positions already sold.
+        for (const collection of ["holdings", "orders", "owner_transactions", "stock_requests"]) {
+          const record = await db
+            .collection(collection)
+            .findOne({ stock_id: data.stockId }, { session });
+          assertStockDeletable(Boolean(record));
+        }
+        await db.collection("stock_admin_history").insertOne(
+          {
+            id: crypto.randomUUID(),
+            stock_id: data.stockId,
+            admin_id: context.mongoUser.id,
+            action: "delete",
+            before: stock,
+            created_at: new Date(),
+          },
+          { session },
+        );
+        await db.collection("stocks").deleteOne({ id: data.stockId }, { session });
+        await db.collection("price_history").deleteMany({ stock_id: data.stockId }, { session });
+        return { ok: true };
+      },
+    );
   });
 
 export const adminUpdateMongoPrice = createServerFn({ method: "POST" })

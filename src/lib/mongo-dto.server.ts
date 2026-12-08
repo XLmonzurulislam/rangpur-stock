@@ -49,6 +49,9 @@ export function toStock(doc: Document): Stock {
     total_shares: money(doc["total_shares"]),
     face_value: money(doc["face_value"]),
     description: text(doc["description"]),
+    capital: money(doc["capital"] ?? doc["price"]),
+    capital_profit: money(doc["capital_profit"]),
+    capital_loss: money(doc["capital_loss"]),
     created_at: isoDate(doc["created_at"]),
     updated_at: isoDate(doc["updated_at"]),
   };

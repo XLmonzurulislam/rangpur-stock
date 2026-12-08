@@ -1,5 +1,11 @@
 # Task roadmap
 
+## Market capital and administration
+- [x] Owner clarified: add profit to the current market amount; subtract loss, without dividing by share count.
+- [ ] Add capital/profit/loss inputs with price recalculation using the confirmed formula.
+- [ ] Add admin market edit and safe delete, preserving investor holdings and history.
+- [ ] Test the rules and verify admin save/read-back and deletion in the browser.
+
 - [x] Wire new signups to create an investor profile, wallet, and role in the existing backend.
 - [x] Connect the app to MongoDB Atlas; the driver builds successfully and a direct Atlas ping passed against the empty `bazar_share` database.
 - [x] Replace the existing Postgres/Auth data flows with MongoDB-backed equivalents, then verify the main flows end to end. Verified in the browser: sign up, sign in, deposit request, admin approval, buy, sell, portfolio and ledger.

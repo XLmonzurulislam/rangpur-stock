@@ -18,6 +18,9 @@ export type Stock = {
   total_shares?: number;
   face_value?: number;
   description?: string;
+  capital?: number;
+  capital_profit?: number;
+  capital_loss?: number;
   created_at: string;
   updated_at: string;
 };
