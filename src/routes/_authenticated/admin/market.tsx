@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
 import { adminDataOptions, adminReportOptions } from "@/lib/admin-queries";
 export const Route = createFileRoute("/_authenticated/admin/market")({
@@ -21,5 +21,10 @@ export const Route = createFileRoute("/_authenticated/admin/market")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => <AdminWorkspace view="market" />,
+  component: MarketRoute,
 });
+
+function MarketRoute() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return path.replace(/\/$/, "") === "/admin/market" ? <><AdminWorkspace view="market" /><Outlet /></> : <Outlet />;
+}

@@ -72,7 +72,7 @@ export function AdminWorkspace({ view }: { view: AdminView }) {
           <h1 className="text-2xl font-semibold">{titles[view]}</h1>
         </div>
         <span className="rounded-md border bg-card px-3 py-1.5 text-xs">
-          DSE{" "}
+          Rangpur Stock{" "}
           <span className={data.settings.market_open ? "text-gain" : "text-loss"}>
             ● {data.settings.market_open ? "Open" : "Closed"}
           </span>

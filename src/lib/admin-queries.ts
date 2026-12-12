@@ -10,3 +10,4 @@ export const adminReportOptions = queryOptions({
   queryFn: () => getMongoAdminReport(),
   staleTime: 60_000,
 });
+

@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { AdminStockRequests } from "@/components/admin/AdminStockRequests";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pencil, Trash2, Calculator } from "lucide-react";
@@ -165,6 +167,7 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
 
   return (
     <div className="space-y-6">
+      <AdminStockRequests onSaved={invalidateAll} />
       {editingStock && (
         <AdminStockEditor
           key={editingStock.id}
@@ -184,7 +187,7 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
       <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Add New DSE Stock</CardTitle>
+            <CardTitle className="text-base">Add New Stock</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -280,7 +283,7 @@ export function AdminMarketTab({ stocks, announcements }: AdminMarketTabProps) {
               {stocks.map((s) => (
                 <tr key={s.id}>
                   <td className="px-4 py-2.5">
-                    <p className="font-semibold">{s.symbol}</p>
+                    <Link to="/admin/market/$stockId" params={{ stockId: s.id }} className="font-semibold text-primary hover:underline">{s.symbol}</Link>
                     <p className="text-xs text-muted-foreground">{s.name}</p>
                   </td>
                   <td className="num px-4 py-2.5 text-right font-semibold">{formatBDT(s.price)}</td>

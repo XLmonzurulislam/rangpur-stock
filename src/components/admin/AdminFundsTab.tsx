@@ -37,6 +37,8 @@ export function AdminFundsTab({ fundRequests, transactions, profiles }: AdminFun
       void queryClient.invalidateQueries({ queryKey: ["admin-report"] });
       void queryClient.invalidateQueries({ queryKey: ["portfolio-data"] });
       void queryClient.invalidateQueries({ queryKey: ["trade-data"] });
+      void queryClient.invalidateQueries({ queryKey: ["company-data"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -45,7 +47,7 @@ export function AdminFundsTab({ fundRequests, transactions, profiles }: AdminFun
     <div className="space-y-6">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Deposit &amp; Withdrawal Requests</CardTitle>
+          <CardTitle className="text-base">Deposit, Withdrawal &amp; Owner Payout Requests</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {fundRequests.map((r) => {
@@ -80,13 +82,15 @@ export function AdminFundsTab({ fundRequests, transactions, profiles }: AdminFun
                     />
                     <Button
                       size="sm"
+                      disabled={reviewFund.isPending}
                       onClick={() => reviewFund.mutate({ id: r.id, approve: true })}
                     >
-                      Approve
+                      {r.type === "payout" ? "Mark Paid" : "Approve"}
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
+                      disabled={reviewFund.isPending}
                       onClick={() => reviewFund.mutate({ id: r.id, approve: false })}
                     >
                       Reject

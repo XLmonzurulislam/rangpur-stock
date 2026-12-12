@@ -52,3 +52,10 @@
 - [ ] Screens: My Company page, admin market details page, admin permission and request controls, payout rows in admin funds.
 - [ ] Bell notifications, watchlist star and sorting on the market board, PDF statements, payout setup and avatar in profile, light/dark and Bangla/English switch.
 - [ ] Browser check of all of the above. Paused: workspace credits ran out.
+
+## Current completion request
+- [ ] Install the uploaded logo in shared site branding and favicon.
+- [ ] Complete owner company, permissions/approvals, payouts and admin market details.
+- [ ] Complete notifications, watchlist/sorting, PDF statements, profile payout/avatar/NID and preferences.
+- [ ] Verify completed market adjustments and remove earlier temporary test records.
+- [ ] Run tests and signed-in browser checks; record any external blockers.

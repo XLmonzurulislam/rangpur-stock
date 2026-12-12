@@ -173,6 +173,7 @@ export const updateMongoProfile = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     return withMongoDb(context.mongoUri, context.mongoDatabaseName, async (db) => {
+      const profile = await db.collection("profiles").findOne({ id: context.mongoUser.id });
       await db.collection("profiles").updateOne(
         { id: context.mongoUser.id },
         {
@@ -181,6 +182,7 @@ export const updateMongoProfile = createServerFn({ method: "POST" })
             phone: data.phone,
             bo_account: data.boAccount,
             nid: data.nid,
+            ...(profile?.["nid"] !== data.nid ? { nid_verified: false } : {}),
             address: data.address,
           },
         },

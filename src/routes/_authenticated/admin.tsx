@@ -6,10 +6,11 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   Settings,
-  TrendingUp,
   LogOut,
   ArrowUpRight,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
+import { HeaderTools } from "@/components/HeaderTools";
 import { useAuthSession } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,9 +39,7 @@ function AdminLayout() {
           to="/admin"
           className="flex items-center gap-3 border-b border-sidebar-border px-5 py-6"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <TrendingUp className="h-5 w-5" />
-          </span>
+          <BrandLogo />
           <div>
             <p className="font-semibold">Rangpur Stock</p>
             <p className="text-xs text-muted-foreground">Admin workspace</p>
@@ -87,6 +86,7 @@ function AdminLayout() {
             Administration
           </div>
           <div className="flex min-w-0 items-center gap-3">
+            <HeaderTools />
             <span className="hidden max-w-56 truncate text-xs text-muted-foreground sm:block">
               {user?.email}
             </span>

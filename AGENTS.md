@@ -40,3 +40,7 @@ use the editor.
 - Reach MongoDB only through `mongodb.server.ts`: it shares one connection per request (`withMongoConnection` in the auth middleware) and pools on Node hosts; never construct a `MongoClient` elsewhere, because connecting costs far more than any query.
 - Route guards read the signed-in user from the `authUserOptions` query cache (`src/lib/auth.ts`) and re-check only a cached signed-out result; access is enforced by server functions, so guards must not call the server on every navigation.
 - Admin market edits and deletion run in MongoDB transactions; never reduce finite supply below held shares or delete a stock with investor/payment records, because holdings and financial history must remain intact.
+- Shared branding uses BrandLogo and the uploaded asset pointer; keep the favicon derived from the same supplied image so all account and admin screens stay consistent.
+- Owner administration lives in admin-owner.functions.ts with server-verified admin access and transactional approval/payout settlement, so pending requests cannot publish or change balances without review.
+- Account tools and company pages use user-scoped query keys cleared on sign-out; browser-generated statement PDFs are prepared before download to preserve mobile user activation.
+- Appearance and language preferences are shared through PreferencesProvider and restored only after hydration, avoiding server/client markup mismatches.

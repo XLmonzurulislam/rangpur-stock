@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Switch } from "@/components/ui/switch";
+import { adminSetStockPermission, adminSetNidVerified } from "@/lib/admin-owner.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
 import type { Holding, Profile, Stock, UserRole, Wallet } from "@/lib/app-types";
@@ -34,6 +37,10 @@ interface AdminUsersTabProps {
 
 export function AdminUsersTab({ profiles, wallets, roles, stocks, holdings }: AdminUsersTabProps) {
   const queryClient = useQueryClient();
+  const permissionFn = useServerFn(adminSetStockPermission);
+  const verifyFn = useServerFn(adminSetNidVerified);
+  const permission = useMutation({ mutationFn: (data: { userId: string; type: "create" | "edit"; enabled: boolean }) => permissionFn({ data }), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["admin-data"] }); void queryClient.invalidateQueries({ queryKey: ["company-data"] }); toast.success("Stock permission updated"); }, onError: (e: Error) => toast.error(e.message) });
+  const verify = useMutation({ mutationFn: (data: { userId: string; verified: boolean }) => verifyFn({ data }), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["admin-data"] }); toast.success("NID status updated"); }, onError: (e: Error) => toast.error(e.message) });
   const [query, setQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string>(profiles[0]?.id ?? "");
   const [adjType, setAdjType] = useState<
@@ -293,6 +300,12 @@ export function AdminUsersTab({ profiles, wallets, roles, stocks, holdings }: Ad
               </CardContent>
             </Card>
 
+            <section className="space-y-3 border-y py-4">
+              <h2 className="font-semibold">Stock permissions &amp; identity</h2>
+              {(["create", "edit"] as const).map((type) => <div key={type} className="flex items-center justify-between gap-3"><Label htmlFor={`permission-${type}`}>Can {type} stock (one use)</Label><Switch id={`permission-${type}`} checked={Number(type === "create" ? activeUser.stock_create_credits : activeUser.stock_edit_credits) >= 1} disabled={permission.isPending} onCheckedChange={(enabled) => permission.mutate({ userId: activeUser.id, type, enabled })} /></div>)}
+              <p className="break-all text-sm text-muted-foreground">NID: {activeUser.nid || "Not submitted"}</p>
+              <div className="flex items-center justify-between gap-3"><Label htmlFor="nid-verified">NID verified</Label><Switch id="nid-verified" checked={Boolean(activeUser.nid_verified)} disabled={verify.isPending || !activeUser.nid} onCheckedChange={(verified) => verify.mutate({ userId: activeUser.id, verified })} /></div>
+            </section>
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Add / Deduct User Shares</CardTitle>
@@ -378,8 +391,8 @@ export function AdminUsersTab({ profiles, wallets, roles, stocks, holdings }: Ad
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
                     aria-label="New password"
-                    type="text"
-                    autoComplete="off"
+                    type="password"
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="New password (min 6 chars)"

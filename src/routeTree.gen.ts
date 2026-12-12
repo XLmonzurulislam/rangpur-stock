@@ -17,6 +17,7 @@ import { Route as NewsRouteImport } from './routes/news'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated/company'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedTradeRouteImport } from './routes/_authenticated/trade'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -25,6 +26,7 @@ import { Route as AuthenticatedAdminMarketRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminReportsRouteImport } from './routes/_authenticated/admin/reports'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
+import { Route as AuthenticatedAdminMarketStockIdRouteImport } from './routes/_authenticated/admin/market.$stockId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +65,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCompanyRoute = AuthenticatedCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPortfolioRoute = AuthenticatedPortfolioRouteImport.update({
@@ -108,6 +115,12 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminMarketStockIdRoute =
+  AuthenticatedAdminMarketStockIdRouteImport.update({
+    id: '/$stockId',
+    path: '/$stockId',
+    getParentRoute: () => AuthenticatedAdminMarketRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,14 +130,16 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/company': typeof AuthenticatedCompanyRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/trade': typeof AuthenticatedTradeRoute
   '/admin/funds': typeof AuthenticatedAdminFundsRoute
-  '/admin/market': typeof AuthenticatedAdminMarketRoute
+  '/admin/market': typeof AuthenticatedAdminMarketRouteWithChildren
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/market/$stockId': typeof AuthenticatedAdminMarketStockIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,14 +148,16 @@ export interface FileRoutesByTo {
   '/news': typeof NewsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/company': typeof AuthenticatedCompanyRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/trade': typeof AuthenticatedTradeRoute
   '/admin/funds': typeof AuthenticatedAdminFundsRoute
-  '/admin/market': typeof AuthenticatedAdminMarketRoute
+  '/admin/market': typeof AuthenticatedAdminMarketRouteWithChildren
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/market/$stockId': typeof AuthenticatedAdminMarketStockIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,14 +169,16 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/company': typeof AuthenticatedCompanyRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/trade': typeof AuthenticatedTradeRoute
   '/_authenticated/admin/funds': typeof AuthenticatedAdminFundsRoute
-  '/_authenticated/admin/market': typeof AuthenticatedAdminMarketRoute
+  '/_authenticated/admin/market': typeof AuthenticatedAdminMarketRouteWithChildren
   '/_authenticated/admin/reports': typeof AuthenticatedAdminReportsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/market/$stockId': typeof AuthenticatedAdminMarketStockIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +190,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/admin'
+    | '/company'
     | '/portfolio'
     | '/trade'
     | '/admin/funds'
@@ -179,6 +199,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/admin/'
+    | '/admin/market/$stockId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -187,6 +208,7 @@ export interface FileRouteTypes {
     | '/news'
     | '/reset-password'
     | '/verify-email'
+    | '/company'
     | '/portfolio'
     | '/trade'
     | '/admin/funds'
@@ -195,6 +217,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/users'
     | '/admin'
+    | '/admin/market/$stockId'
   id:
     | '__root__'
     | '/'
@@ -205,6 +228,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/_authenticated/admin'
+    | '/_authenticated/company'
     | '/_authenticated/portfolio'
     | '/_authenticated/trade'
     | '/_authenticated/admin/funds'
@@ -213,6 +237,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
     | '/_authenticated/admin/'
+    | '/_authenticated/admin/market/$stockId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -283,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/company': {
+      id: '/_authenticated/company'
+      path: '/company'
+      fullPath: '/company'
+      preLoaderRoute: typeof AuthenticatedCompanyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/portfolio': {
       id: '/_authenticated/portfolio'
       path: '/portfolio'
@@ -339,12 +371,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/market/$stockId': {
+      id: '/_authenticated/admin/market/$stockId'
+      path: '/$stockId'
+      fullPath: '/admin/market/$stockId'
+      preLoaderRoute: typeof AuthenticatedAdminMarketStockIdRouteImport
+      parentRoute: typeof AuthenticatedAdminMarketRoute
+    }
   }
 }
 
+interface AuthenticatedAdminMarketRouteChildren {
+  AuthenticatedAdminMarketStockIdRoute: typeof AuthenticatedAdminMarketStockIdRoute
+}
+
+const AuthenticatedAdminMarketRouteChildren: AuthenticatedAdminMarketRouteChildren =
+  {
+    AuthenticatedAdminMarketStockIdRoute: AuthenticatedAdminMarketStockIdRoute,
+  }
+
+const AuthenticatedAdminMarketRouteWithChildren =
+  AuthenticatedAdminMarketRoute._addFileChildren(
+    AuthenticatedAdminMarketRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminFundsRoute: typeof AuthenticatedAdminFundsRoute
-  AuthenticatedAdminMarketRoute: typeof AuthenticatedAdminMarketRoute
+  AuthenticatedAdminMarketRoute: typeof AuthenticatedAdminMarketRouteWithChildren
   AuthenticatedAdminReportsRoute: typeof AuthenticatedAdminReportsRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
@@ -353,7 +406,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminFundsRoute: AuthenticatedAdminFundsRoute,
-  AuthenticatedAdminMarketRoute: AuthenticatedAdminMarketRoute,
+  AuthenticatedAdminMarketRoute: AuthenticatedAdminMarketRouteWithChildren,
   AuthenticatedAdminReportsRoute: AuthenticatedAdminReportsRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
@@ -365,12 +418,14 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedCompanyRoute: typeof AuthenticatedCompanyRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedTradeRoute: typeof AuthenticatedTradeRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedCompanyRoute: AuthenticatedCompanyRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedTradeRoute: AuthenticatedTradeRoute,
 }

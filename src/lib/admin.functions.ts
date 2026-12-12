@@ -1,3 +1,5 @@
+import { addNotification } from "@/lib/notifications.server";
+import { payoutRefund } from "@/lib/admin-owner-rules";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireMongoAuth } from "@/lib/mongo-auth-middleware";
@@ -857,6 +859,15 @@ export const adminReviewMongoFund = createServerFn({ method: "POST" })
             { session },
           );
         }
+        const refund = payoutRefund(request["type"], data.approve, amount);
+        if (refund) {
+          const wallet = await db.collection("wallets").findOne({ user_id: userId }, { session });
+          if (!wallet) throw new Error("Wallet not found");
+          const balance = Number((Number(wallet["sell_balance"] ?? 0) + refund).toFixed(2));
+          await db.collection("wallets").updateOne({ user_id: userId }, { $set: { sell_balance: balance, updated_at: now } }, { session });
+          await db.collection("owner_transactions").insertOne({ id: crypto.randomUUID(), user_id: userId, stock_id: null, type: "refund", amount: refund, balance_after: balance, note: "Owner payout rejected, refunded", created_at: now }, { session });
+        }
+        await addNotification(db, session, { userId, title: `${String(request["type"])} ${data.approve ? "approved" : "rejected"}`, body: `${amount.toFixed(2)} BDT · ${data.note}`, link: request["type"] === "payout" ? "/company" : "/portfolio" });
         return { ok: true };
       },
     );
